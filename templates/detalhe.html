@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- TÍTULO DO SERVIÇO -->
+<div class="mb-4">
+    <h2 class="fw-bold" style="color: var(--green-dark);">
+        {{ s.nome_servico }}
+    </h2>
+    <p class="text-muted fs-5">Praça: <strong>{{ s.praca }}</strong></p>
+</div>
+
+
+<div class="row">
+
+    <!-- ==================== RESUMO DE VAGAS ==================== -->
+    <div class="col-md-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold" style="background: var(--green-dark); color:white;">
+                Resumo de Vagas
+            </div>
+            <div class="card-body">
+
+                <div class="mb-2">
+                    <strong>Total Abertas:</strong> {{ s.vagas_abertas_total }}
+                </div>
+
+                <div class="mb-2">
+                    <strong>Total Urgentes:</strong> {{ s.vagas_urgentes_total }}
+                </div>
+
+                <hr>
+
+                <div class="mb-2">
+                    <strong>Utilizadas (Abertas):</strong> {{ s.usadas_abertas }}
+                </div>
+
+                <div class="mb-2">
+                    <strong>Utilizadas (Urgentes):</strong> {{ s.usadas_urgentes }}
+                </div>
+
+                <hr>
+
+                <div class="mb-2">
+                    <strong>Saldo Abertas:</strong>
+                    <span class="{{ 'text-danger' if s.saldo_abertas == 0 else 'text-success' }}">
+                        {{ s.saldo_abertas }}
+                    </span>
+                </div>
+
+                <div class="mb-2">
+                    <strong>Saldo Urgentes:</strong>
+                    <span class="{{ 'text-danger' if s.saldo_urgentes == 0 else 'text-success' }}">
+                        {{ s.saldo_urgentes }}
+                    </span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FORMULÁRIO CONSUMIR VAGAS ==================== -->
+    <div class="col-md-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+                Aprovar / Preencher Vagas
+            </div>
+
+            <div class="card-body">
+
+                <form method="post">
+                    <input type="hidden" name="acao" value="consumir">
+
+                    <label class="form-label fw-semibold">Vagas Abertas a preencher</label>
+                    <input type="number" min="0" class="form-control mb-3" name="qtd_abertas" value="0">
+                    <small class="text-muted">Saldo disponível: {{ s.saldo_abertas }}</small>
+
+                    <label class="form-label fw-semibold mt-3">Vagas Urgentes a preencher</label>
+                    <input type="number" min="0" class="form-control mb-3" name="qtd_urgentes" value="0">
+                    <small class="text-muted">Saldo disponível: {{ s.saldo_urgentes }}</small>
+
+                    <label class="form-label fw-semibold mt-3">Prestador</label>
+                    <select class="form-select mb-3" name="prestador_nome">
+                        <option value="">(Sem prestador)</option>
+                        {% for p in prestadores %}
+                            <option value="{{ p['nome_fantasia'] }}">{{ p['nome_fantasia'] }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">Filtrado automaticamente pelo Serviço e Praça.</small>
+
+                    <label class="form-label fw-semibold mt-3">Observação</label>
+                    <textarea class="form-control mb-3" name="observacao" rows="2"
+                    placeholder="Ex: 2 aprovados semana 45, indicação gerente X"></textarea>
+
+                    <button type="submit" class="btn btn-success px-4">Salvar movimento</button>
+                    <a href="{{ url_for('index') }}" 
+                       class="btn btn-outline-secondary ms-2 px-3">Voltar</a>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="row">
+
+    <!-- ==================== ADICIONAR NOVAS VAGAS ==================== -->
+    <div class="col-md-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold" style="background: var(--green-dark); color:white;">
+                Adicionar novas vagas
+            </div>
+
+            <div class="card-body">
+
+                <form method="post">
+                    <input type="hidden" name="acao" value="adicionar">
+
+                    <label class="form-label fw-semibold">Adicionar Vagas Abertas</label>
+                    <input type="number" min="0" class="form-control mb-3" 
+                           name="add_abertas" value="0">
+
+                    <label class="form-label fw-semibold">Adicionar Vagas Urgentes</label>
+                    <input type="number" min="0" class="form-control mb-3" 
+                           name="add_urgentes" value="0">
+
+                    <button type="submit" class="btn btn-primary px-4">Adicionar</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<!-- ==================== HISTÓRICO ==================== -->
+<div class="card shadow-sm mt-4">
+    <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+        Histórico de Movimentos
+    </div>
+
+    <div class="card-body">
+
+        {% if historico|length == 0 %}
+            <p class="text-muted">Nenhum registro até agora.</p>
+
+        {% else %}
+
+        <div class="table-wrapper">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Tipo</th>
+                        <th>Quantidade</th>
+                        <th>Prestador</th>
+                        <th>Observação</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for h in historico %}
+                    <tr>
+                        <td class="truncate">{{ h["data"] }}</td>
+                        <td>{{ "Vaga Aberta" if h["tipo"] == "ABERTA" else "Vaga Urgente" }}</td>
+                        <td>{{ h["quantidade"] }}</td>
+                        <td class="truncate">{{ h["prestador_nome"] or "-" }}</td>
+                        <td class="truncate">{{ h["observacao"] or "-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

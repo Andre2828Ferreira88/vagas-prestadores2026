@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h2 class="fw-bold" style="color: var(--green-dark);">Gestão de Prestadores</h2>
+    <p class="text-muted">
+        Consulte, visualize detalhes e aprove prestadores conforme disponibilidade de vagas.
+    </p>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center"
+         style="background:#1A1A1A; color:white;">
+        <span>Lista de Prestadores Vinculados</span>
+
+        <!-- Exportar CSV -->
+        <a href="{{ url_for('exportar_prestadores',
+                            tipo=request.args.get('tipo',''),
+                            min_total=request.args.get('min_total','')) }}"
+           class="btn btn-outline-success fw-semibold px-4">
+            Exportar CSV
+        </a>
+    </div>
+
+    <div class="card-body">
+
+        <!-- ============================ -->
+        <!--  FILTROS AVANÇADOS (OPÇÃO A) -->
+        <!-- ============================ -->
+
+        <div class="card mb-4 shadow-sm" style="border-left: 5px solid var(--green-dark);">
+
+            <div class="card-body">
+
+                <h5 class="fw-bold mb-3" style="color: var(--green-dark);">
+                    Filtros Avançados
+                </h5>
+
+                <form method="get" class="row gy-3 gx-4">
+
+                    <!-- Tipo de vaga -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold text-muted">Tipo de vaga</label>
+                        <select name="tipo" class="form-select shadow-sm rounded-3">
+                            <option value="" {% if request.args.get('tipo','') == '' %}selected{% endif %}>Todos</option>
+                            <option value="abertas" {% if request.args.get('tipo') == 'abertas' %}selected{% endif %}>Abertas</option>
+                            <option value="urgentes" {% if request.args.get('tipo') == 'urgentes' %}selected{% endif %}>Urgentes</option>
+                            <option value="so_urgentes" {% if request.args.get('tipo') == 'so_urgentes' %}selected{% endif %}>Somente Urgentes</option>
+                        </select>
+                    </div>
+
+                    <!-- Total mínimo -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold text-muted">Total mínimo</label>
+                        <input type="number"
+                               name="min_total"
+                               class="form-control shadow-sm rounded-3"
+                               placeholder="Ex: 2"
+                               value="{{ request.args.get('min_total','') }}">
+                    </div>
+
+                    <!-- CNPJ -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold text-muted">Buscar por CNPJ</label>
+                        <input type="text"
+                               name="cnpj"
+                               class="form-control shadow-sm rounded-3"
+                               placeholder="Digite o CNPJ..."
+                               value="{{ request.args.get('cnpj','') }}">
+                    </div>
+
+                    <!-- Serviço -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold text-muted">Serviço</label>
+                        <select name="servico" class="form-select shadow-sm rounded-3">
+                            <option value="">Todos</option>
+                            {% for s in lista_servicos %}
+                            <option value="{{ s }}" {% if request.args.get('servico') == s %}selected{% endif %}>
+                                {{ s }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Praça -->
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold text-muted">Praça</label>
+                        <select name="praca" class="form-select shadow-sm rounded-3">
+                            <option value="">Todas</option>
+                            {% for p in lista_pracas %}
+                            <option value="{{ p }}" {% if request.args.get('praca') == p %}selected{% endif %}>
+                                {{ p }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Botão -->
+                    <div class="col-md-12 d-flex justify-content-end mt-2">
+                        <button class="btn btn-success px-5 rounded-3 shadow-sm fw-semibold">
+                            Aplicar Filtros
+                        </button>
+                    </div>
+
+                </form>
+
+                <!-- Resumo -->
+                <hr class="mt-4 mb-3">
+
+                <div class="row text-center">
+
+                    <div class="col-md-6">
+                        <h6 class="text-muted fw-semibold mb-1">Total de vagas disponíveis</h6>
+                        <h4 class="fw-bold text-success">{{ total_vagas_preenchiveis }}</h4>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6 class="text-muted fw-semibold mb-1">Prestadores únicos</h6>
+                        <h4 class="fw-bold" style="color: var(--green-dark);">
+                            {{ total_prestadores_unicos }}
+                        </h4>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ============================ -->
+        <!--  TABELA DE PRESTADORES       -->
+        <!-- ============================ -->
+
+        <div class="table-wrapper">
+
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Prestador</th>
+                        <th>CNPJ</th>
+                        <th>Serviço</th>
+                        <th>Praça</th>
+                        <th>Situação</th>
+                        <th>Abertas</th>
+                        <th>Urgentes</th>
+                        <th>Total</th>
+                        <th>Detalhes</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for p in prestadores %}
+                    <tr>
+
+                        <td class="truncate"><strong>{{ p.nome_fantasia }}</strong></td>
+                        <td class="truncate">{{ p.cnpj or "-" }}</td>
+                        <td class="truncate">{{ p.grupo_servico }}</td>
+                        <td class="truncate">{{ p.praca_cliq }}</td>
+
+                        <!-- SITUAÇÃO -->
+                        <td>
+                            {% if p.situacao_cadastral == "ATIVO" %}
+                                <span class="badge bg-success">Ativo</span>
+                            {% elif p.situacao_cadastral == "INATIVO" %}
+                                <span class="badge bg-danger">Inativo</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ p.situacao_cadastral or "-" }}</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- SALDOS -->
+                        <td class="fw-semibold {% if p.saldo_abertas == 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ p.saldo_abertas }}
+                        </td>
+
+                        <td class="fw-semibold {% if p.saldo_urgentes == 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ p.saldo_urgentes }}
+                        </td>
+
+                        <td class="fw-bold">{{ p.total_vagas }}</td>
+
+                        <!-- DETALHES -->
+                        <td>
+                            <button class="btn btn-sm btn-outline-info px-3"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#det{{ p.id }}">
+                                Ver
+                            </button>
+                        </td>
+
+                        <!-- AÇÃO -->
+                        <td>
+                            {% if p.pode_aprovar %}
+
+                                <!-- Aprovar 1 serviço -->
+                                <form method="post" class="mb-1">
+                                    <input type="hidden" name="prestador_id" value="{{ p.id }}">
+                                    <button class="btn btn-sm btn-success w-100">Aprovar</button>
+                                </form>
+
+                                <!-- Aprovar TODOS -->
+                                <form method="post">
+                                    <input type="hidden" name="prestador_id" value="{{ p.id }}">
+                                    <input type="hidden" name="acao" value="aprovar_tudo">
+                                    <button class="btn btn-sm btn-primary w-100">Aprovar Tudo</button>
+                                </form>
+
+                            {% elif p.ja_bloqueado %}
+                                <span class="badge bg-secondary">
+                                    Aprovado<br>
+                                    <small>{{ p.data_bloqueio }}</small>
+                                </span>
+
+                            {% elif not p.tem_servico %}
+                                <span class="badge bg-warning text-dark">Sem serviço</span>
+
+                            {% else %}
+                                <span class="badge bg-danger">Sem vagas</span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    <!-- MODAL DETALHES -->
+                    <div class="modal fade" id="det{{ p.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                            <div class="modal-content">
+
+                                <div class="modal-header" style="background: var(--green-dark); color:white;">
+                                    <h5 class="modal-title">Detalhes — {{ p.nome_fantasia }}</h5>
+                                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Nome:</strong> {{ p.nome_real or "-" }}</p>
+                                            <p><strong>CNPJ:</strong> {{ p.cnpj or "-" }}</p>
+                                            <p><strong>Telefone:</strong> {{ p.celular or "-" }}</p>
+                                            <p><strong>Email:</strong> {{ p.email or "-" }}</p>
+                                            <p><strong>Status Portal:</strong> {{ p.status_portal or "-" }}</p>
+                                            <p><strong>Situação Cadastral:</strong> {{ p.situacao_cadastral or "-" }}</p>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <p><strong>Grupo:</strong> {{ p.grupo_servico }}</p>
+                                            <p><strong>Estado:</strong> {{ p.estado or "-" }}</p>
+                                            <p><strong>Região:</strong> {{ p.regiao or "-" }}</p>
+                                            <p><strong>Áreas Primárias:</strong> {{ p.areas_primarias or "-" }}</p>
+                                            <p><strong>Áreas Secundárias:</strong> {{ p.areas_secundarias or "-" }}</p>
+                                            <p><strong>Último Login:</strong> {{ p.data_ultimo_login or "-" }}</p>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                                        Fechar
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+Fita de Led	Praça Goiânia - GO

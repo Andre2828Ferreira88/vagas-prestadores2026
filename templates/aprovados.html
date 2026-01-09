@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="fw-bold mb-4" style="color: var(--green-dark);">Prestadores Aprovados</h2>
+
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+        Histórico de Aprovações
+    </div>
+
+    <div class="card-body">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Prestador</th>
+                    <th>Serviço</th>
+                    <th>Praça</th>
+                    <th>Data</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for r in aprovados_por_servico %}
+                <tr>
+                    <td><strong>{{ r.nome_fantasia }}</strong></td>
+                    <td>{{ r.servico }}</td>
+                    <td>{{ r.praca }}</td>
+                    <td>{{ r.data_registro }}</td>
+
+                    <td>
+                        <form action="{{ url_for('cancelar_aprovacao', id=r.id) }}" method="POST">
+                            <button class="btn btn-danger btn-sm"
+                                    onclick="return confirm('Deseja cancelar esta aprovação?');">
+                                Cancelar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <hr class="my-5">
+
+        <h3 class="fw-bold mb-3" style="color: var(--green-dark);">
+            Prestadores Consolidados
+        </h3>
+
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+                Prestadores (1 por Nome Fantasia)
+            </div>
+
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Prestador</th>
+                            <th>CNPJ</th>
+                            <th>Situação</th>
+                            <th>Último Login</th>
+                            <th>Serviços/Praças Aprovados</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for nome, dados in aprovados_consolidados.items() %}
+                        <tr>
+                            <td><strong>{{ nome }}</strong></td>
+                            <td>{{ dados.cnpj }}</td>
+                            <td>{{ dados.situacao }}</td>
+                            <td>{{ dados.ultimo_login }}</td>
+
+                            <td>
+                                {% for s in dados.servicos %}
+                                    <span class="badge bg-success mb-1">
+                                        {{ s.servico }} — {{ s.praca }}
+                                    </span><br>
+                                {% endfor %}
+                            </td>
+
+                            <td>
+                                <form method="POST" action="{{ url_for('cancelar_prestador', nome=nome) }}">
+                                    <button class="btn btn-danger btn-sm"
+                                            onclick="return confirm('Remover TODAS as aprovações deste prestador?');">
+                                        Remover Tudo
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

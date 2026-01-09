@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- TÍTULO -->
+<div class="mb-4">
+    <h2 class="fw-bold" style="color: var(--green-dark);">
+        Criar Novo Serviço / Praça
+    </h2>
+    <p class="text-muted">
+        Preencha as informações abaixo para cadastrar um novo serviço disponível para aprovação de vagas.
+    </p>
+</div>
+
+<!-- CARD DO FORMULÁRIO -->
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold" style="background: var(--green-dark); color:white;">
+        Dados do Novo Serviço
+    </div>
+
+    <div class="card-body">
+
+        <form method="post">
+
+            <!-- Nome do Serviço -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Nome do Serviço</label>
+                <input type="text" class="form-control" name="nome_servico" 
+                       required placeholder="Ex: Porta, Elétrica, Marcenaria...">
+            </div>
+
+            <!-- Praça -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Praça</label>
+                <input type="text" class="form-control" name="praca" required 
+                       placeholder="Ex: Jundiaí - SP">
+            </div>
+
+            <!-- Vagas Abertas -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Vagas Abertas (inicial)</label>
+                <input type="number" class="form-control" name="vagas_abertas" 
+                       value="0" min="0">
+            </div>
+
+            <!-- Vagas Urgentes -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Vagas Urgentes (inicial)</label>
+                <input type="number" class="form-control" name="vagas_urgentes" 
+                       value="0" min="0">
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success px-4">
+                    Salvar Serviço
+                </button>
+
+                <a href="{{ url_for('index') }}" 
+                   class="btn btn-outline-secondary px-3 ms-2">
+                    Cancelar
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

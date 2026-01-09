@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- TÍTULO DO DASHBOARD -->
+<div class="mb-4">
+    <h2 class="fw-bold" style="color: var(--green-dark);">Dashboard de Vagas</h2>
+    <p class="text-muted">Visão geral de todas as vagas disponíveis, usadas e saldos por serviço e praça.</p>
+</div>
+
+<!-- KPIs RESUMO (OPCIONAL E LEVE) -->
+<div class="row mb-4">
+
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+            <h6 class="text-muted">Total de Serviços</h6>
+            <h3 class="fw-bold">{{ dados|length }}</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+            <h6 class="text-muted">Vagas Abertas (Total)</h6>
+            <h3 class="fw-bold" style="color: var(--green-dark);">
+                {{ dados | sum(attribute='saldo_abertas') }}
+            </h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+            <h6 class="text-muted">Vagas Urgentes (Total)</h6>
+            <h3 class="fw-bold text-danger">
+                {{ dados | sum(attribute='saldo_urgentes') }}
+            </h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm p-3">
+            <h6 class="text-muted">Movimentos Recentes</h6>
+            <h4 class="fw-bold">Últimos 7 dias</h4>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- FILTROS -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+        Filtros
+    </div>
+
+    <div class="card-body">
+
+        <div class="row">
+
+            <!-- Filtro por Serviço -->
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-semibold">Filtrar por Serviço</label>
+                <select id="filtro-servico" class="form-select">
+                    <option value="">Todos</option>
+                    {% for s in dados|map(attribute='nome_servico')|unique %}
+                        <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Filtro por Praça -->
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-semibold">Filtrar por Praça</label>
+                <select id="filtro-praca" class="form-select">
+                    <option value="">Todas</option>
+                    {% for p in dados|map(attribute='praca')|unique %}
+                        <option value="{{ p }}">{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Busca -->
+            <div class="col-md-4 mb-3">
+                <label class="form-label fw-semibold">Busca geral</label>
+                <input type="text" id="busca" class="form-control"
+                       placeholder="Buscar por texto...">
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- TABELA DE SERVIÇOS -->
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold" style="background: var(--green-dark); color:white;">
+        Lista de Serviços e Vagas
+    </div>
+
+    <div class="card-body">
+
+        <div class="table-wrapper">
+
+            <table class="table table-hover align-middle" id="tabela-vagas">
+
+                <thead>
+                    <tr>
+                        <th>Serviço</th>
+                        <th>Praça</th>
+                        <th>Total Abertas</th>
+                        <th>Total Urgentes</th>
+                        <th>Usadas Abertas</th>
+                        <th>Usadas Urgentes</th>
+                        <th>Saldo Abertas</th>
+                        <th>Saldo Urgentes</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for s in dados %}
+                    <tr>
+
+                        <td class="truncate col-servico">{{ s.nome_servico }}</td>
+
+                        <td class="truncate col-praca">{{ s.praca }}</td>
+
+                        <td>{{ s.vagas_abertas_total }}</td>
+
+                        <td>{{ s.vagas_urgentes_total }}</td>
+
+                        <td>{{ s.usadas_abertas }}</td>
+
+                        <td>{{ s.usadas_urgentes }}</td>
+
+                        <td class="{{ 'text-danger' if s.saldo_abertas == 0 else 'text-success fw-semibold' }}">
+                            {{ s.saldo_abertas }}
+                        </td>
+
+                        <td class="{{ 'text-danger' if s.saldo_urgentes == 0 else 'text-success fw-semibold' }}">
+                            {{ s.saldo_urgentes }}
+                        </td>
+
+                        <td>
+                            <a href="{{ url_for('detalhe_servico', service_id=s.id) }}"
+                               class="btn btn-sm btn-primary px-3">
+                                Abrir
+                            </a>
+                        </td>
+
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- SCRIPT DE FILTRO -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const tabela = document.querySelector("#tabela-vagas tbody");
+    const filtroServico = document.querySelector("#filtro-servico");
+    const filtroPraca = document.querySelector("#filtro-praca");
+    const busca = document.querySelector("#busca");
+
+    function filtrar() {
+        const servico = filtroServico.value.toLowerCase();
+        const praca = filtroPraca.value.toLowerCase();
+        const texto = busca.value.toLowerCase();
+
+        [...tabela.rows].forEach(linha => {
+            const colServ = linha.querySelector(".col-servico").innerText.toLowerCase();
+            const colPraca = linha.querySelector(".col-praca").innerText.toLowerCase();
+            const linhaTexto = linha.innerText.toLowerCase();
+
+            const match =
+                (servico === "" || colServ.includes(servico)) &&
+                (praca === "" || colPraca.includes(praca)) &&
+                linhaTexto.includes(texto);
+
+            linha.style.display = match ? "" : "none";
+        });
+    }
+
+    filtroServico.onchange = filtrar;
+    filtroPraca.onchange = filtrar;
+    busca.onkeyup = filtrar;
+});
+</script>
+
+{% endblock %}

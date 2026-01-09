@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- TÍTULO -->
+<div class="mb-4">
+    <h2 class="fw-bold" style="color: var(--green-dark);">Histórico Geral</h2>
+    <p class="text-muted">
+        Acompanhe todas as movimentações registradas em qualquer serviço e praça.
+    </p>
+</div>
+
+<!-- TABELA -->
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold" style="background:#1A1A1A; color:white;">
+        Movimentos Registrados
+    </div>
+
+    <div class="card-body">
+
+        {% if registros|length == 0 %}
+        <p class="text-muted">Nenhum movimento registrado até o momento.</p>
+
+        {% else %}
+
+        <div class="table-wrapper">
+            <table class="table table-striped">
+
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Serviço</th>
+                        <th>Praça</th>
+                        <th>Tipo</th>
+                        <th>Qtd</th>
+                        <th>Prestador</th>
+                        <th>Observação</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for r in registros %}
+                    <tr>
+                        <td class="truncate">{{ r["data"] }}</td>
+
+                        <td class="truncate">{{ r["nome_servico"] }}</td>
+
+                        <td class="truncate">{{ r["praca"] }}</td>
+
+                        <td>
+                            {% if r["tipo"] == "ABERTA" %}
+                                <span class="badge text-bg-primary px-2 py-1">Aberta</span>
+                            {% else %}
+                                <span class="badge text-bg-danger px-2 py-1">Urgente</span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ r["quantidade"] }}</td>
+
+                        <td class="truncate">
+                            {{ r["prestador_nome"] if r["prestador_nome"] else "-" }}
+                        </td>
+
+                        <td class="truncate">
+                            {{ r["observacao"] if r["observacao"] else "-" }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}
